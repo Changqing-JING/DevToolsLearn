@@ -268,6 +268,26 @@ export class DevToolsClient {
   private async inspectWasmLocalVariables(callFrames: Protocol.Debugger.CallFrame[]): Promise<void> {
     console.log('\n=== WASM LOCAL VARIABLE INSPECTION ===');
     
+    const wasmFrame = callFrames.find(frame => 
+      frame.functionName === '$foo' || (frame.url && frame.url.includes('wasm'))
+    );
+    
+    if (wasmFrame) {
+      console.log(`WASM Function Info:`);
+      console.log(`  Function Name: ${wasmFrame.functionName}`);
+      console.log(`  Function Location: ${JSON.stringify(wasmFrame.functionLocation)}`);
+      console.log(`  Current Location: ${JSON.stringify(wasmFrame.location)}`);
+      console.log(`  Script ID: ${wasmFrame.location.scriptId}`);
+      
+      // The function location's columnNumber often indicates the function index/offset in the module
+      if (wasmFrame.functionLocation && wasmFrame.functionLocation.columnNumber !== undefined) {
+        console.log(`  Function Start Offset: 0x${wasmFrame.functionLocation.columnNumber.toString(16)}`);
+      }
+      if (wasmFrame.location.columnNumber !== undefined) {
+        console.log(`  Current Bytecode Offset: 0x${wasmFrame.location.columnNumber.toString(16)}`);
+      }
+    }
+    
     const localVariables = await this.extractWasmLocalVariables(callFrames);
     
     if (localVariables.length > 0) {
